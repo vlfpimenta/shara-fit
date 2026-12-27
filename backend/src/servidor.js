@@ -355,11 +355,11 @@ fastify.get('/api/alunos', async (requisicao, resposta) => {
                   ) ORDER BY e.ordem ASC)
                   FROM exercicios_divisao e
                   WHERE e.divisao_id = d.id
-                ), '[]'::jsonb)
+                ), '[]'::json)
               ) ORDER BY d.ordem ASC)
               FROM divisoes_treino d
               WHERE d.ficha_id = f.id
-            ), '[]'::jsonb)
+            ), '[]'::json)
           )
           FROM fichas_treino f
           WHERE f.aluno_id = u.id AND f.ativa = true
