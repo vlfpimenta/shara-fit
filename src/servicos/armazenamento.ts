@@ -28,6 +28,14 @@ export function decodificarBase64Utf8(base64: string): string {
 
 let temporizadorProgresso: ReturnType<typeof setTimeout> | null = null;
 
+export type StatusSalvamento = 'ocioso' | 'salvando' | 'salvo' | 'erro';
+
+function emitirStatusSalvamento(status: StatusSalvamento): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('shara:status_salvamento', { detail: { status } }));
+  }
+}
+
 /**
  * ServicoArmazenamento - Camada de acesso a dados 100% orientada à VPS.
  * REGRA INVIOLÁVEL: Nenhum dado de aluno, treino, anamnese ou credencial é persistido em localStorage.
@@ -164,7 +172,6 @@ export class ServicoArmazenamento {
     email: string,
     senhaPlana: string
   ): Promise<{ sucesso: boolean; mensagem: string; usuario?: UsuarioProfessor }> {
-    this.inicializar();
     const emailLimpo = email.trim().toLowerCase();
     const nomeFinal = nome.trim() || 'Sara';
 
@@ -208,7 +215,6 @@ export class ServicoArmazenamento {
 
   // Sincronizar e obter lista de alunos estritamente a partir da VPS (com deduplicação em andamento)
   static async sincronizarAlunosRemoto(): Promise<UsuarioAluno[]> {
-    this.inicializar();
 
     // Se já houver uma requisição idêntica em trânsito, acopla na mesma Promise
     if (this.promessaSincronizacaoEmAndamento) {
@@ -277,9 +283,10 @@ export class ServicoArmazenamento {
                 remoto.anamnese.objetivoPrincipal = objetivoLimpo || 'Condicionamento';
               }
 
-              const fichaFinal = (remoto.fichaAtiva?.divisoes && remoto.fichaAtiva.divisoes.length > 0)
-                ? remoto.fichaAtiva
-                : (fichaEmbutida || remoto.fichaAtiva);
+              // PRIORIDADE: Base64 contém progresso real (séries concluídas e cargas registradas).
+              // A ficha relacional (GET /api/alunos com json_agg) é apenas backup estrutural.
+              const fichaFinal = fichaEmbutida ||
+                ((remoto.fichaAtiva?.divisoes && remoto.fichaAtiva.divisoes.length > 0) ? remoto.fichaAtiva : undefined);
 
               const statusFinal =
                 fichaFinal && fichaFinal.divisoes && fichaFinal.divisoes.length > 0 && remoto.status === 'aguardando_ficha'
@@ -353,7 +360,6 @@ export class ServicoArmazenamento {
     email: string,
     senhaPlana: string
   ): Promise<{ sucesso: boolean; mensagem: string; aluno?: UsuarioAluno }> {
-    this.inicializar();
     const emailLimpo = email.trim().toLowerCase();
 
     try {
@@ -430,6 +436,7 @@ export class ServicoArmazenamento {
       this.definirSessao(alunos[index]);
     }
 
+    emitirStatusSalvamento('salvando');
     try {
       const urlApi = this.obterUrlApi();
       const alunoAtual = alunos[index];
@@ -441,7 +448,7 @@ export class ServicoArmazenamento {
       const fichaBase64 = codificarBase64Utf8(JSON.stringify(novaFicha));
       const objetivoSerializado = `${objetivoBase}\n${MARCADOR_FICHA_INICIO}${fichaBase64}${MARCADOR_FICHA_FIM}`;
 
-      await fetch(`${urlApi}/api/alunos/${alunoId}`, {
+      const respPut = await fetch(`${urlApi}/api/alunos/${alunoId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -449,6 +456,11 @@ export class ServicoArmazenamento {
           objetivoPrincipal: objetivoSerializado
         })
       });
+
+      if (!respPut.ok) {
+        emitirStatusSalvamento('erro');
+        return false;
+      }
 
       // 2. Persistir via POST /api/alunos/:id/ficha no PostgreSQL relacional
       await fetch(`${urlApi}/api/alunos/${alunoId}/ficha`, {
@@ -461,9 +473,11 @@ export class ServicoArmazenamento {
         })
       }).catch(() => {});
 
+      emitirStatusSalvamento('salvo');
       window.dispatchEvent(new CustomEvent('shara:atualizar_alunos'));
       return true;
     } catch (erro) {
+      emitirStatusSalvamento('erro');
       console.error('Erro ao persistir ficha na VPS:', erro);
       throw erro;
     }
@@ -475,6 +489,8 @@ export class ServicoArmazenamento {
       clearTimeout(temporizadorProgresso);
     }
 
+    emitirStatusSalvamento('salvando');
+
     temporizadorProgresso = setTimeout(async () => {
       try {
         if (!aluno.fichaAtiva) return;
@@ -485,14 +501,17 @@ export class ServicoArmazenamento {
         const fichaBase64 = codificarBase64Utf8(JSON.stringify(aluno.fichaAtiva));
         const objetivoSerializado = `${objetivoBase}\n${MARCADOR_FICHA_INICIO}${fichaBase64}${MARCADOR_FICHA_FIM}`;
 
-        await fetch(`${urlApi}/api/alunos/${aluno.id}`, {
+        const resposta = await fetch(`${urlApi}/api/alunos/${aluno.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             objetivoPrincipal: objetivoSerializado
           })
         });
+
+        emitirStatusSalvamento(resposta.ok ? 'salvo' : 'erro');
       } catch (e) {
+        emitirStatusSalvamento('erro');
         console.warn('Falha ao sincronizar progresso na VPS:', e);
       }
     }, 1500);
@@ -542,7 +561,6 @@ export class ServicoArmazenamento {
     email: string,
     senha: string
   ): Promise<{ sucesso: boolean; mensagem: string; usuario?: UsuarioSessao }> {
-    this.inicializar();
     const emailLimpo = email.trim().toLowerCase();
 
     try {
@@ -637,42 +655,50 @@ export class ServicoArmazenamento {
       objetivoPrincipal?: string;
     }
   ): Promise<{ sucesso: boolean; mensagem: string }> {
+    emitirStatusSalvamento('salvando');
     const urlApi = this.obterUrlApi();
-    const resposta = await fetch(`${urlApi}/api/alunos/${alunoId}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dadosAtualizados)
-    });
+    try {
+      const resposta = await fetch(`${urlApi}/api/alunos/${alunoId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(dadosAtualizados)
+      });
 
-    const dados = await resposta.json();
-    if (!resposta.ok || !dados.sucesso) {
-      return { sucesso: false, mensagem: dados.mensagem || 'Falha ao atualizar dados na VPS.' };
-    }
-
-    // Atualizar objeto na memória
-    const index = this.alunosEmMemoria.findIndex((a) => a.id === alunoId);
-    if (index !== -1) {
-      const aluno = this.alunosEmMemoria[index];
-      if (dadosAtualizados.nome) {
-        aluno.nome = dadosAtualizados.nome.trim();
-        aluno.anamnese.nome = dadosAtualizados.nome.trim();
+      const dados = await resposta.json();
+      if (!resposta.ok || !dados.sucesso) {
+        emitirStatusSalvamento('erro');
+        return { sucesso: false, mensagem: dados.mensagem || 'Falha ao atualizar dados na VPS.' };
       }
-      if (dadosAtualizados.email) aluno.email = dadosAtualizados.email.trim().toLowerCase();
-      if (dadosAtualizados.status) aluno.status = dadosAtualizados.status;
-      if (dadosAtualizados.contato) aluno.anamnese.contato = dadosAtualizados.contato.trim();
-      if (dadosAtualizados.idade) aluno.anamnese.idade = dadosAtualizados.idade.trim();
-      if (dadosAtualizados.peso) aluno.anamnese.peso = dadosAtualizados.peso.trim();
-      if (dadosAtualizados.altura) aluno.anamnese.altura = dadosAtualizados.altura.trim();
-      if (dadosAtualizados.objetivoPrincipal) aluno.anamnese.objetivoPrincipal = dadosAtualizados.objetivoPrincipal.trim();
-      this.alunosEmMemoria[index] = aluno;
 
-      const sessao = this.obterSessao();
-      if (sessao && sessao.id === alunoId) {
-        this.definirSessao(aluno);
+      // Atualizar objeto na memória
+      const index = this.alunosEmMemoria.findIndex((a) => a.id === alunoId);
+      if (index !== -1) {
+        const aluno = this.alunosEmMemoria[index];
+        if (dadosAtualizados.nome) {
+          aluno.nome = dadosAtualizados.nome.trim();
+          aluno.anamnese.nome = dadosAtualizados.nome.trim();
+        }
+        if (dadosAtualizados.email) aluno.email = dadosAtualizados.email.trim().toLowerCase();
+        if (dadosAtualizados.status) aluno.status = dadosAtualizados.status;
+        if (dadosAtualizados.contato) aluno.anamnese.contato = dadosAtualizados.contato.trim();
+        if (dadosAtualizados.idade) aluno.anamnese.idade = dadosAtualizados.idade.trim();
+        if (dadosAtualizados.peso) aluno.anamnese.peso = dadosAtualizados.peso.trim();
+        if (dadosAtualizados.altura) aluno.anamnese.altura = dadosAtualizados.altura.trim();
+        if (dadosAtualizados.objetivoPrincipal) aluno.anamnese.objetivoPrincipal = dadosAtualizados.objetivoPrincipal.trim();
+        this.alunosEmMemoria[index] = aluno;
+
+        const sessao = this.obterSessao();
+        if (sessao && sessao.id === alunoId) {
+          this.definirSessao(aluno);
+        }
       }
-    }
 
-    return { sucesso: true, mensagem: 'Dados do aluno atualizados com sucesso na VPS!' };
+      emitirStatusSalvamento('salvo');
+      return { sucesso: true, mensagem: 'Dados do aluno atualizados com sucesso na VPS!' };
+    } catch {
+      emitirStatusSalvamento('erro');
+      return { sucesso: false, mensagem: 'Falha ao conectar ao servidor para salvar.' };
+    }
   }
 
   // Alternar status (ativar / desativar acesso) na VPS
@@ -696,6 +722,8 @@ export class ServicoArmazenamento {
     if (index !== -1) {
       this.alunosEmMemoria[index].status = novoStatus;
     }
+
+    window.dispatchEvent(new CustomEvent('shara:atualizar_alunos'));
 
     return {
       sucesso: true,

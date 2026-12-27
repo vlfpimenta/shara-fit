@@ -1,4 +1,14 @@
+import { ServicoArmazenamento } from './armazenamento';
 import { UsuarioAluno } from '../tipos';
+
+function escaparHtml(valor?: string | number | null): string {
+  return String(valor ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 /**
  * Utilitário para geração e impressão em PDF da Ficha de Treinos do Aluno
@@ -12,6 +22,9 @@ export class GeradorPdfTreino {
       return;
     }
 
+    const professora = ServicoArmazenamento.obterDadosProfessora();
+    const nomeProf = escaparHtml(professora.nome || 'Sara');
+    const crefProf = escaparHtml(professora.cref || '012345-G/SP');
     const dataAtual = new Date().toLocaleDateString('pt-BR');
     const horaAtual = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
@@ -19,22 +32,22 @@ export class GeradorPdfTreino {
       .map((div) => {
         const linhasExercicios = div.exercicios
           .map((ex, idx) => {
-            const cargas = ex.cargasRegistradas?.filter(Boolean).join(', ') || (ex.cargaKg ? `${ex.cargaKg} kg` : '-');
+            const cargasBrutas = ex.cargasRegistradas?.filter(Boolean).join(', ') || (ex.cargaKg ? `${ex.cargaKg} kg` : '-');
             return `
               <tr>
-                <td style="text-align: center; font-weight: bold; width: 30px;">${idx + 1}</td>
+                <td style="text-align: center; font-weight: bold; width: 30px; font-family: 'JetBrains Mono', Consolas, monospace;">${idx + 1}</td>
                 <td>
-                  <strong style="color: #0f172a; font-size: 13px;">${ex.nome}</strong>
+                  <strong style="color: #0f172a; font-size: 13px;">${escaparHtml(ex.nome)}</strong>
                 </td>
-                <td style="text-align: center; font-size: 12px; color: #334155;">${ex.grupamento}</td>
-                <td style="text-align: center; font-weight: bold; color: #d91b63; font-size: 13px;">
-                  ${ex.series} × ${ex.repeticoes}
+                <td style="text-align: center; font-size: 12px; color: #334155;">${escaparHtml(ex.grupamento)}</td>
+                <td style="text-align: center; font-weight: bold; color: #d91b63; font-size: 13px; font-family: 'JetBrains Mono', Consolas, monospace;">
+                  ${escaparHtml(ex.series)} × ${escaparHtml(ex.repeticoes)}
                 </td>
-                <td style="text-align: center; font-size: 12px; font-weight: 600; color: #0284c7;">
-                  ${cargas}
+                <td style="text-align: center; font-size: 12px; font-weight: 600; color: #0284c7; font-family: 'JetBrains Mono', Consolas, monospace;">
+                  ${escaparHtml(cargasBrutas)}
                 </td>
                 <td style="font-size: 11px; color: #475569; line-height: 1.35;">
-                  ${ex.observacoes ? `💡 ${ex.observacoes}` : '-'}
+                  ${ex.observacoes ? `💡 ${escaparHtml(ex.observacoes)}` : '-'}
                 </td>
               </tr>
             `;
@@ -44,10 +57,10 @@ export class GeradorPdfTreino {
         return `
           <div class="divisao-treino">
             <div class="divisao-cabecalho">
-              <div class="divisao-identificador">${div.identificador}</div>
+              <div class="divisao-identificador">${escaparHtml(div.identificador)}</div>
               <div>
-                <h2 class="divisao-titulo">${div.titulo}</h2>
-                ${div.frequenciaSugerida ? `<div class="divisao-subtitulo">Frequência recomendada: <strong>${div.frequenciaSugerida}</strong></div>` : ''}
+                <h2 class="divisao-titulo">${escaparHtml(div.titulo)}</h2>
+                ${div.frequenciaSugerida ? `<div class="divisao-subtitulo">Frequência recomendada: <strong>${escaparHtml(div.frequenciaSugerida)}</strong></div>` : ''}
               </div>
             </div>
 
@@ -59,7 +72,7 @@ export class GeradorPdfTreino {
                   <th style="text-align: center;">Grupamento</th>
                   <th style="text-align: center;">Séries × Reps</th>
                   <th style="text-align: center;">Carga</th>
-                  <th>Orientações da Professora Sara</th>
+                  <th>Orientações da Professora ${nomeProf}</th>
                 </tr>
               </thead>
               <tbody>
@@ -77,7 +90,7 @@ export class GeradorPdfTreino {
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Ficha de Treino - ${aluno.nome} - Shara-EF</title>
+        <title>Ficha de Treino - ${escaparHtml(aluno.nome)} - Shara-EF</title>
         <style>
           @page {
             size: A4;
@@ -89,7 +102,7 @@ export class GeradorPdfTreino {
             padding: 0;
           }
           body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background: #ffffff;
             color: #0f172a;
             font-size: 12px;
@@ -281,42 +294,42 @@ export class GeradorPdfTreino {
         <div class="cabecalho-relatorio">
           <div>
             <div class="marca-shara">Shara<span>.</span>ef</div>
-            <div class="subtitulo-prof">Treinamento Personalizado • Prof. Sara</div>
+            <div class="subtitulo-prof">Treinamento Personalizado • Prof. ${nomeProf}</div>
           </div>
           <div class="badge-oficial">
             <div><strong>Prescrição Oficial Personalizada</strong></div>
-            <div>CREF: 012345-G/SP • Emissão: ${dataAtual} às ${horaAtual}</div>
+            <div>CREF: ${crefProf} • Emissão: ${dataAtual} às ${horaAtual}</div>
           </div>
         </div>
 
         <div class="card-aluno">
           <div>
             <div class="rotulo">Aluno(a)</div>
-            <div class="valor">${aluno.nome}</div>
-            <div style="font-size: 11px; color: #64748b;">${aluno.email}</div>
+            <div class="valor">${escaparHtml(aluno.nome)}</div>
+            <div style="font-size: 11px; color: #64748b;">${escaparHtml(aluno.email)}</div>
           </div>
           <div>
             <div class="rotulo">Objetivo Principal</div>
-            <div class="valor" style="color: #e11d48;">${aluno.anamnese.objetivoPrincipal || 'Personalizado'}</div>
-            <div style="font-size: 11px; color: #64748b;">${aluno.anamnese.localTreino || 'Geral'}</div>
+            <div class="valor" style="color: #e11d48;">${escaparHtml(aluno.anamnese.objetivoPrincipal || 'Personalizado')}</div>
+            <div style="font-size: 11px; color: #64748b;">${escaparHtml(aluno.anamnese.localTreino || 'Geral')}</div>
           </div>
           <div>
             <div class="rotulo">Métricas</div>
-            <div class="valor">${aluno.anamnese.peso} kg • ${aluno.anamnese.altura} cm</div>
-            <div style="font-size: 11px; color: #64748b;">${aluno.anamnese.idade ? `${aluno.anamnese.idade} anos` : 'Ativo'}</div>
+            <div class="valor">${escaparHtml(aluno.anamnese.peso)} kg • ${escaparHtml(aluno.anamnese.altura)} cm</div>
+            <div style="font-size: 11px; color: #64748b;">${aluno.anamnese.idade ? `${escaparHtml(aluno.anamnese.idade)} anos` : 'Ativo'}</div>
           </div>
         </div>
 
         ${ficha.observacoesGerais ? `
           <div class="caixa-orientacoes">
-            <strong>Orientações Gerais da Professora Sara:</strong> ${ficha.observacoesGerais}
+            <strong>Orientações Gerais da Professora ${nomeProf}:</strong> ${escaparHtml(ficha.observacoesGerais)}
           </div>
         ` : ''}
 
         ${htmlDivisoes}
 
         <div class="rodape-documento">
-          <div>Shara-EF Treinamento Personalizado • Metodologia Professora Sara</div>
+          <div>Shara-EF Treinamento Personalizado • Metodologia Professora ${nomeProf}</div>
           <div>Desenvolvido por VLFP Info • Documento gerado em ${dataAtual}</div>
         </div>
 

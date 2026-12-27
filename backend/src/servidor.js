@@ -578,8 +578,268 @@ fastify.delete('/api/alunos/:id', async (requisicao, resposta) => {
   }
 });
 
+// ============================================================================
+// TABELAS AUXILIARES (auto-criadas no boot para compatibilidade com bancos existentes)
+// ============================================================================
+async function garantirTabelasAuxiliares() {
+  const cliente = await pool.connect();
+  try {
+    await cliente.query(`
+      CREATE TABLE IF NOT EXISTS transacoes_financeiras (
+        id VARCHAR(64) PRIMARY KEY,
+        tipo VARCHAR(16) NOT NULL CHECK (tipo IN ('receita', 'despesa')),
+        descricao VARCHAR(255) NOT NULL,
+        aluno_id VARCHAR(64) REFERENCES usuarios(id) ON DELETE SET NULL,
+        aluno_nome VARCHAR(255),
+        valor NUMERIC(12, 2) NOT NULL CHECK (valor > 0),
+        data_lancamento VARCHAR(16) NOT NULL,
+        metodo_pagamento VARCHAR(48) NOT NULL DEFAULT 'Pix',
+        status VARCHAR(24) NOT NULL CHECK (status IN ('Recebido', 'Pago', 'Pendente')),
+        criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+  } finally {
+    cliente.release();
+  }
+}
+
+// ============================================================================
+// 8. MÓDULO FINANCEIRO (Restrito à Professora)
+// ============================================================================
+fastify.get(
+  '/api/financeiro',
+  { preHandler: [fastify.autenticar, fastify.exigirProfessor] },
+  async (_requisicao, resposta) => {
+    const cliente = await pool.connect();
+    try {
+      const res = await cliente.query(`
+        SELECT id, tipo, descricao, aluno_id AS "alunoId", aluno_nome AS "alunoNome",
+               valor::float8 AS valor, data_lancamento AS data,
+               metodo_pagamento AS metodo, status, criado_em AS "criadoEm"
+        FROM transacoes_financeiras
+        ORDER BY criado_em DESC
+      `);
+      return { sucesso: true, transacoes: res.rows };
+    } catch (erro) {
+      fastify.log.error(erro);
+      return resposta.status(500).send({ sucesso: false, mensagem: 'Erro ao listar transações financeiras.' });
+    } finally {
+      cliente.release();
+    }
+  }
+);
+
+fastify.post(
+  '/api/financeiro',
+  { preHandler: [fastify.autenticar, fastify.exigirProfessor] },
+  async (requisicao, resposta) => {
+    const { tipo, descricao, alunoId, alunoNome, valor, data, metodo, status } = requisicao.body || {};
+
+    if (!['receita', 'despesa'].includes(tipo)) {
+      return resposta.status(400).send({ sucesso: false, mensagem: 'Tipo de lançamento inválido.' });
+    }
+    const descLimpa = typeof descricao === 'string' ? descricao.trim() : '';
+    if (!descLimpa || descLimpa.length > 255) {
+      return resposta.status(400).send({ sucesso: false, mensagem: 'Descrição obrigatória (máx. 255 caracteres).' });
+    }
+    const valorNum = Number(valor);
+    if (!Number.isFinite(valorNum) || valorNum <= 0 || valorNum > 1_000_000) {
+      return resposta.status(400).send({ sucesso: false, mensagem: 'Informe um valor numérico válido maior que zero.' });
+    }
+    const dataLimpa = typeof data === 'string' && /^\d{2}\/\d{2}\/\d{4}$/.test(data.trim())
+      ? data.trim()
+      : new Date().toLocaleDateString('pt-BR');
+    const metodoLimpo = typeof metodo === 'string' && metodo.trim() ? metodo.trim().slice(0, 48) : 'Pix';
+    const statusFinal = ['Recebido', 'Pago', 'Pendente'].includes(status)
+      ? status
+      : tipo === 'receita'
+      ? 'Recebido'
+      : 'Pago';
+
+    const id = `fin-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const cliente = await pool.connect();
+    try {
+      await cliente.query(
+        `INSERT INTO transacoes_financeiras
+          (id, tipo, descricao, aluno_id, aluno_nome, valor, data_lancamento, metodo_pagamento, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [
+          id,
+          tipo,
+          descLimpa,
+          alunoId || null,
+          typeof alunoNome === 'string' ? alunoNome.trim().slice(0, 255) : null,
+          valorNum,
+          dataLimpa,
+          metodoLimpo,
+          statusFinal
+        ]
+      );
+      return {
+        sucesso: true,
+        transacao: {
+          id,
+          tipo,
+          descricao: descLimpa,
+          alunoId: alunoId || undefined,
+          alunoNome: typeof alunoNome === 'string' ? alunoNome.trim().slice(0, 255) : undefined,
+          valor: valorNum,
+          data: dataLimpa,
+          metodo: metodoLimpo,
+          status: statusFinal
+        }
+      };
+    } catch (erro) {
+      fastify.log.error(erro);
+      return resposta.status(500).send({ sucesso: false, mensagem: 'Erro ao salvar lançamento financeiro.' });
+    } finally {
+      cliente.release();
+    }
+  }
+);
+
+fastify.patch(
+  '/api/financeiro/:id/status',
+  { preHandler: [fastify.autenticar, fastify.exigirProfessor] },
+  async (requisicao, resposta) => {
+    const { id } = requisicao.params;
+    const { status } = requisicao.body || {};
+    if (!['Recebido', 'Pago', 'Pendente'].includes(status)) {
+      return resposta.status(400).send({ sucesso: false, mensagem: 'Status financeiro inválido.' });
+    }
+    const cliente = await pool.connect();
+    try {
+      const res = await cliente.query(
+        'UPDATE transacoes_financeiras SET status = $1 WHERE id = $2 RETURNING id, status',
+        [status, id]
+      );
+      if (res.rowCount === 0) {
+        return resposta.status(404).send({ sucesso: false, mensagem: 'Lançamento não encontrado.' });
+      }
+      return { sucesso: true, id, status };
+    } finally {
+      cliente.release();
+    }
+  }
+);
+
+fastify.delete(
+  '/api/financeiro/:id',
+  { preHandler: [fastify.autenticar, fastify.exigirProfessor] },
+  async (requisicao, resposta) => {
+    const { id } = requisicao.params;
+    const cliente = await pool.connect();
+    try {
+      const res = await cliente.query('DELETE FROM transacoes_financeiras WHERE id = $1', [id]);
+      if (res.rowCount === 0) {
+        return resposta.status(404).send({ sucesso: false, mensagem: 'Lançamento não encontrado.' });
+      }
+      return { sucesso: true, mensagem: 'Lançamento excluído.' };
+    } finally {
+      cliente.release();
+    }
+  }
+);
+
+// ============================================================================
+// 9. BRIDGE WEB PUSH -> SERVIÇO COMPARTILHADO vlfp-hub (app_id: shara-fit)
+// ============================================================================
+const VLFP_HUB_URL = (process.env.VLFP_HUB_URL || '').trim().replace(/\/+$/, '');
+const VLFP_HUB_SERVICE_TOKEN = (process.env.VLFP_HUB_SERVICE_TOKEN || '').trim();
+const HUB_APP_ID = 'shara-fit';
+
+async function encaminharParaVlfpHub(caminho, metodo, corpo, userUid) {
+  if (!VLFP_HUB_URL) {
+    return { ok: false, status: 503, dados: { mensagem: 'Serviço de notificações (vlfp-hub) ainda não configurado na VPS.' } };
+  }
+  const cabecalhos = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json'
+  };
+  if (VLFP_HUB_SERVICE_TOKEN) {
+    cabecalhos['x-hub-service-token'] = VLFP_HUB_SERVICE_TOKEN;
+  }
+  if (userUid) {
+    cabecalhos['x-hub-user-uid'] = String(userUid);
+  }
+  const resp = await fetch(`${VLFP_HUB_URL}${caminho}`, {
+    method: metodo,
+    headers: cabecalhos,
+    body: corpo !== undefined ? JSON.stringify(corpo) : undefined,
+    signal: AbortSignal.timeout(10000)
+  });
+  const dados = await resp.json().catch(() => ({}));
+  return { ok: resp.ok, status: resp.status, dados };
+}
+
+fastify.get('/api/push/vapid-public-key', async (_req, resposta) => {
+  try {
+    const res = await encaminharParaVlfpHub('/api/v1/push/vapid-public-key', 'GET');
+    return resposta.status(res.status).send(res.dados);
+  } catch {
+    return resposta.status(503).send({ mensagem: 'Servidor de notificações indisponível.' });
+  }
+});
+
+fastify.post('/api/push/inscrever', { preHandler: [fastify.autenticar] }, async (requisicao, resposta) => {
+  try {
+    const res = await encaminharParaVlfpHub(
+      `/api/v1/${HUB_APP_ID}/push/inscrever`,
+      'POST',
+      requisicao.body,
+      requisicao.user?.id
+    );
+    return resposta.status(res.status).send(res.dados);
+  } catch {
+    return resposta.status(503).send({ mensagem: 'Falha ao registrar notificações no vlfp-hub.' });
+  }
+});
+
+fastify.delete('/api/push/inscrever', { preHandler: [fastify.autenticar] }, async (requisicao, resposta) => {
+  try {
+    const res = await encaminharParaVlfpHub(
+      `/api/v1/${HUB_APP_ID}/push/inscrever`,
+      'DELETE',
+      requisicao.body,
+      requisicao.user?.id
+    );
+    return resposta.status(res.status).send(res.dados);
+  } catch {
+    return resposta.status(503).send({ mensagem: 'Falha ao remover inscrição de notificações.' });
+  }
+});
+
+fastify.post('/api/push/testar', { preHandler: [fastify.autenticar] }, async (requisicao, resposta) => {
+  try {
+    const res = await encaminharParaVlfpHub(
+      `/api/v1/${HUB_APP_ID}/push/testar`,
+      'POST',
+      {},
+      requisicao.user?.id
+    );
+    return resposta.status(res.status).send(res.dados);
+  } catch {
+    return resposta.status(503).send({ mensagem: 'Falha ao testar notificações no vlfp-hub.' });
+  }
+});
+
+fastify.post('/api/push/lembretes/sincronizar', { preHandler: [fastify.autenticar] }, async (requisicao, resposta) => {
+  try {
+    const res = await encaminharParaVlfpHub(
+      `/api/v1/${HUB_APP_ID}/lembretes/sincronizar`,
+      'POST',
+      requisicao.body,
+      requisicao.user?.id
+    );
+    return resposta.status(res.status).send(res.dados);
+  } catch {
+    return resposta.status(503).send({ mensagem: 'Falha ao sincronizar lembretes no vlfp-hub.' });
+  }
+});
+
 // Inicialização do Servidor Fastify
 try {
+  await garantirTabelasAuxiliares();
   await fastify.listen({ port: porta, host });
   fastify.log.info(`Servidor Shara-EF rodando em http://${host}:${porta}`);
 } catch (erro) {

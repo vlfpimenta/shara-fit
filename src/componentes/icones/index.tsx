@@ -26,12 +26,6 @@ export const IconeChave: React.FC<PropriedadesIcone> = ({ tamanho = 24, cor = 'c
   </svg>
 );
 
-export const IconeEmail: React.FC<PropriedadesIcone> = ({ tamanho = 24, cor = 'currentColor', classe = '' }) => (
-  <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke={cor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={classe}>
-    <rect width="20" height="16" x="2" y="4" rx="2" />
-    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-  </svg>
-);
 
 export const IconeSair: React.FC<PropriedadesIcone> = ({ tamanho = 24, cor = 'currentColor', classe = '' }) => (
   <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke={cor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={classe}>
@@ -124,11 +118,6 @@ export const IconeFechar: React.FC<PropriedadesIcone> = ({ tamanho = 24, cor = '
   </svg>
 );
 
-export const IconeCoracao: React.FC<PropriedadesIcone> = ({ tamanho = 24, cor = 'currentColor', classe = '' }) => (
-  <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke={cor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={classe}>
-    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-  </svg>
-);
 
 export const IconeInformacao: React.FC<PropriedadesIcone> = ({ tamanho = 24, cor = 'currentColor', classe = '' }) => (
   <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke={cor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={classe}>
@@ -180,6 +169,13 @@ export const IconeSincronizar: React.FC<PropriedadesIcone> = ({ tamanho = 24, co
     <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
   </svg>
 );
+
+export const IconeWhatsApp: React.FC<PropriedadesIcone> = ({ tamanho = 24, cor = 'currentColor', classe = '' }) => (
+  <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke={cor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={classe}>
+    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+  </svg>
+);
+
 
 
 

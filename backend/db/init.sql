@@ -81,5 +81,19 @@ CREATE TABLE IF NOT EXISTS exercicios_divisao (
     cargas_registradas JSONB DEFAULT '[]'::jsonb
 );
 
+-- Tabela de Transações Financeiras (Mensalidades, Receitas e Despesas)
+CREATE TABLE IF NOT EXISTS transacoes_financeiras (
+    id VARCHAR(64) PRIMARY KEY,
+    tipo VARCHAR(16) NOT NULL CHECK (tipo IN ('receita', 'despesa')),
+    descricao VARCHAR(255) NOT NULL,
+    aluno_id VARCHAR(64) REFERENCES usuarios(id) ON DELETE SET NULL,
+    aluno_nome VARCHAR(255),
+    valor NUMERIC(12, 2) NOT NULL CHECK (valor > 0),
+    data_lancamento VARCHAR(16) NOT NULL, -- DD/MM/AAAA
+    metodo_pagamento VARCHAR(48) NOT NULL DEFAULT 'Pix',
+    status VARCHAR(24) NOT NULL CHECK (status IN ('Recebido', 'Pago', 'Pendente')),
+    criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Contas de professor são criadas no primeiro acesso diretamente pelo app Shara-EF
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { IconeHaltere, IconeOlho, IconeSair, IconeUsuario } from '../icones';
+import { StatusSalvamento } from '../../servicos/armazenamento';
 import { UsuarioAluno, UsuarioSessao } from '../../tipos';
 
 interface PropriedadesCabecalho {
@@ -10,8 +11,10 @@ interface PropriedadesCabecalho {
   aoSairModoSimulacao: () => void;
   aoNavegarInicio: () => void;
   aoAbrirConfigVps?: () => void;
+  aoAbrirNotificacoes?: () => void;
   aoSincronizar?: () => void;
   sincronizando?: boolean;
+  statusSalvamento?: StatusSalvamento;
 }
 
 export const Cabecalho: React.FC<PropriedadesCabecalho> = ({
@@ -22,8 +25,10 @@ export const Cabecalho: React.FC<PropriedadesCabecalho> = ({
   aoSairModoSimulacao,
   aoNavegarInicio,
   aoAbrirConfigVps,
+  aoAbrirNotificacoes,
   aoSincronizar,
-  sincronizando = false
+  sincronizando = false,
+  statusSalvamento = 'ocioso'
 }) => {
   const [menuProfAberto, setMenuProfAberto] = React.useState<boolean>(false);
 
@@ -60,6 +65,30 @@ export const Cabecalho: React.FC<PropriedadesCabecalho> = ({
 
         {/* Ações à Direita */}
         <div className="acoes-cabecalho">
+          {usuario && statusSalvamento !== 'ocioso' && (
+            <div
+              className={`indicador-salvamento ${statusSalvamento}`}
+              role="status"
+              aria-live="polite"
+              title={
+                statusSalvamento === 'salvando'
+                  ? 'Salvando alterações no servidor...'
+                  : statusSalvamento === 'salvo'
+                  ? 'Todas as alterações estão salvas'
+                  : 'Erro ao salvar. Verifique sua conexão.'
+              }
+            >
+              <span className="indicador-salvamento-ponto" aria-hidden="true" />
+              <span className="indicador-salvamento-texto">
+                {statusSalvamento === 'salvando'
+                  ? 'Salvando...'
+                  : statusSalvamento === 'salvo'
+                  ? 'Salvo'
+                  : 'Erro ao salvar'}
+              </span>
+            </div>
+          )}
+
           {usuario ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
               {usuario.papel === 'professor' ? (
@@ -150,6 +179,34 @@ export const Cabecalho: React.FC<PropriedadesCabecalho> = ({
                           type="button"
                           onClick={() => {
                             setMenuProfAberto(false);
+                            if (aoAbrirNotificacoes) aoAbrirNotificacoes();
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.6rem',
+                            padding: '0.55rem 0.75rem',
+                            background: 'none',
+                            border: 'none',
+                            borderRadius: '8px',
+                            color: '#f8fafc',
+                            fontSize: '0.8rem',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            transition: 'background 0.15s ease'
+                          }}
+                          onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(16, 185, 129, 0.15)')}
+                          onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
+                        >
+                          <span>🔔</span>
+                          <span>Notificações Push</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuProfAberto(false);
                             if (aoAbrirConfigVps) aoAbrirConfigVps();
                           }}
                           style={{
@@ -171,7 +228,7 @@ export const Cabecalho: React.FC<PropriedadesCabecalho> = ({
                           onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
                         >
                           <span>⚙️</span>
-                          <span>Configurar VPS / Domínio</span>
+                          <span>Configurações de Conexão</span>
                         </button>
 
                         <div style={{ height: '1px', background: '#28325c', margin: '0.2rem 0' }} />
@@ -227,10 +284,23 @@ export const Cabecalho: React.FC<PropriedadesCabecalho> = ({
               )}
 
               {usuario.papel !== 'professor' && (
-                <button className="botao-sair" onClick={aoEncerrarSessao} title="Sair da Conta">
-                  <IconeSair tamanho={14} />
-                  <span>Sair</span>
-                </button>
+                <>
+                  {aoAbrirNotificacoes && (
+                    <button
+                      type="button"
+                      className="botao-secundario"
+                      onClick={aoAbrirNotificacoes}
+                      title="Lembretes de treino (Notificações Push)"
+                      style={{ padding: '0.28rem 0.5rem', fontSize: '0.78rem', borderRadius: '9999px' }}
+                    >
+                      🔔
+                    </button>
+                  )}
+                  <button className="botao-sair" onClick={aoEncerrarSessao} title="Sair da Conta">
+                    <IconeSair tamanho={14} />
+                    <span>Sair</span>
+                  </button>
+                </>
               )}
             </div>
           ) : (

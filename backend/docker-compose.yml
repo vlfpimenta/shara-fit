@@ -32,6 +32,8 @@ services:
       DATABASE_URL: postgresql://sara_admin:${DB_SENHA:-sara_segura_vps_2026}@shara_db:5432/shara_ef_db
       JWT_SECRET: ${JWT_SECRET:-chave_jwt_shara_ef_producao_2026}
       ORIGEM_PERMITIDA: "*"
+      VLFP_HUB_URL: ${VLFP_HUB_URL:-}
+      VLFP_HUB_SERVICE_TOKEN: ${VLFP_HUB_SERVICE_TOKEN:-}
     networks:
       - shara_rede_interna
       - nginx-proxy_default

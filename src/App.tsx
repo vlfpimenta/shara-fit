@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Cabecalho } from './componentes/cabecalho/Cabecalho';
 import { ModalPrivacidade } from './componentes/modal_privacidade/ModalPrivacidade';
 import { ModalConfigVps } from './componentes/modal_vps/ModalConfigVps';
-import { ServicoArmazenamento } from './servicos/armazenamento';
+import { ModalNotificacoesPush } from './componentes/notificacoes/ModalNotificacoesPush';
+import { ServicoArmazenamento, StatusSalvamento } from './servicos/armazenamento';
 import { TelaApresentacao } from './telas/apresentacao/TelaApresentacao';
 import { ModalLogin } from './telas/login/ModalLogin';
 import { ModalLoginProfessor } from './telas/login/ModalLoginProfessor';
@@ -19,7 +20,12 @@ export const App: React.FC = () => {
   const [modalLoginProfessorAberto, setModalLoginProfessorAberto] = useState<boolean>(false);
   const [modalPrivacidadeAberto, setModalPrivacidadeAberto] = useState<boolean>(false);
   const [modalConfigVpsAberto, setModalConfigVpsAberto] = useState<boolean>(false);
+  const [modalNotificacoesAberto, setModalNotificacoesAberto] = useState<boolean>(false);
   const [sincronizandoAlunos, setSincronizandoAlunos] = useState<boolean>(false);
+  const [statusSalvamento, setStatusSalvamento] = useState<StatusSalvamento>('ocioso');
+  const [estaOnline, setEstaOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
   const [toquesLogo, setToquesLogo] = useState<number>(0);
   const temporizadorToquesRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -72,9 +78,25 @@ export const App: React.FC = () => {
       }
     };
 
+    const tratarStatusSalvamento = (evento: Event) => {
+      const detalhe = (evento as CustomEvent<{ status?: StatusSalvamento }>).detail;
+      if (detalhe?.status) {
+        setStatusSalvamento(detalhe.status);
+      }
+    };
+
+    const marcarOnline = () => setEstaOnline(true);
+    const marcarOffline = () => setEstaOnline(false);
+
     window.addEventListener('shara:atualizar_alunos', tratarAtualizacaoGlobal);
+    window.addEventListener('shara:status_salvamento', tratarStatusSalvamento);
+    window.addEventListener('online', marcarOnline);
+    window.addEventListener('offline', marcarOffline);
     return () => {
       window.removeEventListener('shara:atualizar_alunos', tratarAtualizacaoGlobal);
+      window.removeEventListener('shara:status_salvamento', tratarStatusSalvamento);
+      window.removeEventListener('online', marcarOnline);
+      window.removeEventListener('offline', marcarOffline);
     };
   }, []);
 
@@ -286,9 +308,39 @@ export const App: React.FC = () => {
         aoSairModoSimulacao={desativarModoAluno}
         aoNavegarInicio={irParaInicio}
         aoAbrirConfigVps={() => setModalConfigVpsAberto(true)}
+        aoAbrirNotificacoes={() => setModalNotificacoesAberto(true)}
         aoSincronizar={executarSincronizacao}
         sincronizando={sincronizandoAlunos}
+        statusSalvamento={statusSalvamento}
       />
+
+      {/* Tela Bloqueante Offline (Operação 100% Online / VPS) */}
+      {!estaOnline && (
+        <div className="tela-offline-bloqueio" role="alertdialog" aria-modal="true" aria-labelledby="titulo-offline">
+          <div className="tela-offline-card">
+            <div style={{ fontSize: '2.2rem', marginBottom: '0.6rem' }}>📡</div>
+            <h2 id="titulo-offline" style={{ fontSize: '1.15rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.45rem' }}>
+              Sem conexão com a internet
+            </h2>
+            <p style={{ fontSize: '0.85rem', color: '#94a3b8', lineHeight: 1.5, marginBottom: '1.15rem' }}>
+              O Shara-EF sincroniza treinos e cargas diretamente com o servidor. Reconecte-se para continuar.
+            </p>
+            <button
+              type="button"
+              className="botao-primario"
+              style={{ width: '100%', justifyContent: 'center' }}
+              onClick={() => {
+                if (navigator.onLine) {
+                  setEstaOnline(true);
+                  executarSincronizacao();
+                }
+              }}
+            >
+              Verificar conexão
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Conteúdo Central */}
       <main className="conteudo-principal">
@@ -357,6 +409,14 @@ export const App: React.FC = () => {
         <ModalConfigVps
           aberto={modalConfigVpsAberto}
           aoFechar={() => setModalConfigVpsAberto(false)}
+        />
+      )}
+
+      {/* Modal de Notificações Push (vlfp-hub) */}
+      {modalNotificacoesAberto && usuario && (
+        <ModalNotificacoesPush
+          usuario={usuario}
+          aoFechar={() => setModalNotificacoesAberto(false)}
         />
       )}
 

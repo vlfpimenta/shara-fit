@@ -1,9 +1,86 @@
 /* ==========================================================================
+   Fontes Locais WOFF2 (100% Offline: Inter + JetBrains Mono)
+   ========================================================================== */
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-400.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-700.woff2') format('woff2');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ==========================================================================
    Shara-EF - Sistema de Design e Estilos Globais
    Paleta escura moderna, escala compacta estilo MiniBOM e micro-animações
    ========================================================================== */
 
 :root {
+  --font-ui: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+
   --cor-fundo: #0c0f1d;
   --cor-superficie: #141930;
   --cor-superficie-elevada: #1c2344;
@@ -44,6 +121,8 @@ html {
   font-size: 14px; /* Escala base mobile compacta correspondente ao padrão MiniBOM */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  color-scheme: dark;
+  overscroll-behavior-y: none;
 }
 
 @media (min-width: 640px) {
@@ -67,39 +146,52 @@ html {
   scrollbar-color: #28325c #0c0f1d;
 }
 
-/* Barras de Rolagem Escuras (Dark Mode) */
+/* Barras de Rolagem Escuras (Dark Mode) Universais */
+*::-webkit-scrollbar,
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 
+*::-webkit-scrollbar-track,
 ::-webkit-scrollbar-track {
   background: #0c0f1d;
 }
 
+*::-webkit-scrollbar-thumb,
 ::-webkit-scrollbar-thumb {
   background: #28325c;
   border-radius: 9999px;
   border: 1px solid #0c0f1d;
 }
 
+*::-webkit-scrollbar-thumb:hover,
 ::-webkit-scrollbar-thumb:hover {
   background: #ff2e7e;
 }
 
+*::-webkit-scrollbar-corner,
 ::-webkit-scrollbar-corner {
   background: #0c0f1d;
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-ui);
   background-color: var(--cor-fundo);
   color: var(--cor-texto-principal);
   min-height: 100vh;
+  min-height: 100dvh;
   line-height: 1.45;
   overflow-x: hidden;
+  overscroll-behavior-y: none;
   position: relative;
   -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre,
+.fonte-mono {
+  font-family: var(--font-mono);
 }
 
 /* Fundo com efeito de luz sutil */
@@ -131,6 +223,7 @@ body::after {
   position: relative;
   z-index: 1;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -147,11 +240,11 @@ body::after {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--cor-borda);
-  padding: 0.45rem 0.85rem;
+  padding: calc(0.45rem + env(safe-area-inset-top, 0px)) calc(0.85rem + env(safe-area-inset-right, 0px)) 0.45rem calc(0.85rem + env(safe-area-inset-left, 0px));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 50px;
+  min-height: calc(50px + env(safe-area-inset-top, 0px));
 }
 
 @media (min-width: 640px) {
@@ -484,6 +577,12 @@ body::after {
   border: 1px solid rgba(56, 189, 248, 0.3);
 }
 
+.badge-perigo {
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
 /* Tag de objetivo elegante */
 .tag-objetivo {
   display: inline-block;
@@ -625,6 +724,23 @@ body::after {
 .campo-textarea {
   min-height: 80px;
   resize: vertical;
+}
+
+/* Opções de select nativas em Dark Mode */
+.campo-select option {
+  background-color: #0f1325;
+  color: #ffffff;
+}
+
+/* Checkboxes e Radios Nativos com Accent e Dark Mode */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--cor-primaria);
+  cursor: pointer;
+}
+
+input[type="checkbox"] {
+  border-radius: 4px;
 }
 
 /* ==========================================================================
@@ -925,4 +1041,184 @@ body::after {
     display: none !important;
   }
 }
+
+/* ==========================================================================
+   Botão Segurar para Excluir (3 segundos com barra de progresso)
+   ========================================================================== */
+.btn-segurar-excluir {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  color: #fecaca;
+  padding: 0.6rem 1.15rem;
+  border-radius: 10px;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.12s ease;
+}
+
+.btn-segurar-excluir:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-segurar-excluir.segurando {
+  border-color: #ef4444;
+  color: #ffffff;
+  transform: scale(0.985);
+}
+
+.btn-segurar-progresso {
+  position: absolute;
+  inset: 0;
+  background: #ef4444;
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.btn-segurar-excluir.segurando .btn-segurar-progresso {
+  transform: scaleX(1);
+  transition: transform var(--duracao-segurar, 3000ms) linear;
+}
+
+.btn-segurar-conteudo {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.btn-segurar-contagem {
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+/* ==========================================================================
+   Indicador de Salvamento no Cabeçalho
+   ========================================================================== */
+.indicador-salvamento {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.indicador-salvamento.salvo {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.indicador-salvamento.salvando {
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.indicador-salvamento.erro {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.indicador-salvamento-ponto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.indicador-salvamento.salvando .indicador-salvamento-ponto {
+  animation: pulsoSalvamento 1s ease-in-out infinite;
+}
+
+@keyframes pulsoSalvamento {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+@media (max-width: 420px) {
+  .indicador-salvamento-texto {
+    display: none;
+  }
+  .indicador-salvamento {
+    padding: 0.3rem;
+  }
+}
+
+/* ==========================================================================
+   Overlay Bloqueante Offline (Regra 100% VPS)
+   ========================================================================== */
+.tela-offline-bloqueio {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(12, 15, 29, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.tela-offline-card {
+  max-width: 400px;
+  width: 100%;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-borda-lg);
+  padding: 1.75rem 1.5rem;
+  text-align: center;
+  box-shadow: var(--sombra-flutuante);
+}
+
+/* ==========================================================================
+   Otimização iOS Safari: bloqueio de auto-zoom em inputs + Bottom Sheet <= 480px
+   ========================================================================== */
+@media (max-width: 640px) {
+  input.campo-texto,
+  select.campo-texto,
+  textarea.campo-texto {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .overlay-modal {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .conteudo-modal {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 20px 20px 0 0 !important;
+    max-height: 90dvh !important;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)) !important;
+    margin: 0 !important;
+  }
+}
+
 

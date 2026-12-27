@@ -10,13 +10,16 @@ interface PropriedadesTelaNovoAluno {
   aoCancelar: () => void;
 }
 
-export const TelaNovoAluno: React.FC<PropriedadesTelaNovoAluno> = ({ aoConcluirCadastro, aoCancelar }) => {
-  const [etapaAtual, setEtapaAtual] = useState<number>(1);
-  const totalEtapas = 4;
-  const [modalPrivacidadeAberto, setModalPrivacidadeAberto] = useState<boolean>(false);
+const CHAVE_RASCUNHO_ANAMNESE = 'shara_rascunho_anamnese_v1';
 
-  // Estado das 13 perguntas da Anamnese do Forms
-  const [formulario, setFormulario] = useState<RespostasAnamnese>({
+interface RascunhoAnamnese {
+  formulario: RespostasAnamnese;
+  email: string;
+  etapaAtual: number;
+}
+
+function criarFormularioInicial(): RespostasAnamnese {
+  return {
     nome: '',
     idade: '',
     contato: '',
@@ -39,14 +42,74 @@ export const TelaNovoAluno: React.FC<PropriedadesTelaNovoAluno> = ({ aoConcluirC
     outroLocal: '',
     informacoesRelevantes: '',
     dataPreenchimento: new Date().toISOString().split('T')[0]
-  });
+  };
+}
 
-  // Credenciais para o acesso final
-  const [email, setEmail] = useState<string>('');
+function lerRascunhoAnamnese(): RascunhoAnamnese | null {
+  try {
+    const bruto = sessionStorage.getItem(CHAVE_RASCUNHO_ANAMNESE);
+    if (!bruto) return null;
+    const dados = JSON.parse(bruto) as Partial<RascunhoAnamnese>;
+    if (!dados || typeof dados !== 'object' || !dados.formulario) return null;
+    return {
+      formulario: { ...criarFormularioInicial(), ...dados.formulario },
+      email: typeof dados.email === 'string' ? dados.email : '',
+      etapaAtual: typeof dados.etapaAtual === 'number' && dados.etapaAtual >= 1 && dados.etapaAtual <= 4 ? dados.etapaAtual : 1
+    };
+  } catch {
+    return null;
+  }
+}
+
+export const TelaNovoAluno: React.FC<PropriedadesTelaNovoAluno> = ({ aoConcluirCadastro, aoCancelar }) => {
+  const [rascunhoInicial] = useState<RascunhoAnamnese | null>(() => lerRascunhoAnamnese());
+  const [etapaAtual, setEtapaAtual] = useState<number>(() => rascunhoInicial?.etapaAtual ?? 1);
+  const totalEtapas = 4;
+  const [modalPrivacidadeAberto, setModalPrivacidadeAberto] = useState<boolean>(false);
+  const [rascunhoRecuperado, setRascunhoRecuperado] = useState<boolean>(() => Boolean(rascunhoInicial));
+
+  // Estado das 13 perguntas da Anamnese do Forms
+  const [formulario, setFormulario] = useState<RespostasAnamnese>(
+    () => rascunhoInicial?.formulario ?? criarFormularioInicial()
+  );
+
+  // Credenciais para o acesso final (senhas nunca vão para rascunho)
+  const [email, setEmail] = useState<string>(() => rascunhoInicial?.email ?? '');
   const [senha, setSenha] = useState<string>('');
   const [confirmarSenha, setConfirmarSenha] = useState<string>('');
   const [erroValidacao, setErroValidacao] = useState<string>('');
   const [sucessoCriacao, setSucessoCriacao] = useState<boolean>(false);
+
+  // Salvar rascunho automático em sessionStorage (apenas na aba atual, sem senhas)
+  useEffect(() => {
+    if (sucessoCriacao) return;
+    try {
+      const temConteudo =
+        Boolean(formulario.nome.trim()) ||
+        Boolean(formulario.contato.trim()) ||
+        Boolean(email.trim()) ||
+        etapaAtual > 1;
+      if (temConteudo) {
+        sessionStorage.setItem(
+          CHAVE_RASCUNHO_ANAMNESE,
+          JSON.stringify({ formulario, email, etapaAtual })
+        );
+      }
+    } catch {
+      // Ignora indisponibilidade de sessionStorage
+    }
+  }, [formulario, email, etapaAtual, sucessoCriacao]);
+
+  const limparRascunho = () => {
+    try {
+      sessionStorage.removeItem(CHAVE_RASCUNHO_ANAMNESE);
+    } catch {}
+    setFormulario(criarFormularioInicial());
+    setEmail('');
+    setEtapaAtual(1);
+    setRascunhoRecuperado(false);
+    setErroValidacao('');
+  };
 
   // Cálculo dinâmico de IMC para apoio visual
   const calcularImc = (): { imc: string; classificacao: string } | null => {
@@ -178,6 +241,10 @@ export const TelaNovoAluno: React.FC<PropriedadesTelaNovoAluno> = ({ aoConcluirC
       return setErroValidacao(resultado.mensagem);
     }
 
+    try {
+      sessionStorage.removeItem(CHAVE_RASCUNHO_ANAMNESE);
+    } catch {}
+
     setSucessoCriacao(true);
     setTimeout(() => {
       aoConcluirCadastro(resultado.aluno!);
@@ -222,6 +289,43 @@ export const TelaNovoAluno: React.FC<PropriedadesTelaNovoAluno> = ({ aoConcluirC
             Preencha seus dados para elaboração do seu treino.
           </p>
         </div>
+
+        {rascunhoRecuperado && !sucessoCriacao && (
+          <div
+            style={{
+              background: 'rgba(56, 189, 248, 0.12)',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
+              color: '#bae6fd',
+              padding: '0.5rem 0.75rem',
+              borderRadius: '8px',
+              fontSize: '0.78rem',
+              marginBottom: '0.85rem',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '0.5rem',
+              flexWrap: 'wrap'
+            }}
+          >
+            <span>Rascunho anterior recuperado automaticamente.</span>
+            <button
+              type="button"
+              onClick={limparRascunho}
+              style={{
+                background: 'none',
+                border: '1px solid rgba(56, 189, 248, 0.45)',
+                color: '#7dd3fc',
+                borderRadius: '6px',
+                padding: '0.2rem 0.55rem',
+                fontSize: '0.72rem',
+                fontWeight: 600,
+                cursor: 'pointer'
+              }}
+            >
+              Recomeçar do zero
+            </button>
+          </div>
+        )}
 
         {erroValidacao && (
           <div

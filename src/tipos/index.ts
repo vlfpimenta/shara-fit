@@ -91,3 +91,19 @@ export interface ExercicioBiblioteca {
   instrucoes?: string;
   equipamento?: string;
 }
+
+export type TipoTransacao = 'receita' | 'despesa';
+export type StatusTransacao = 'Recebido' | 'Pago' | 'Pendente';
+
+export interface TransacaoFinanceira {
+  id: string;
+  tipo: TipoTransacao;
+  descricao: string;
+  alunoId?: string;
+  alunoNome?: string;
+  valor: number;
+  data: string; // DD/MM/AAAA
+  metodo: string;
+  status: StatusTransacao;
+}
+
