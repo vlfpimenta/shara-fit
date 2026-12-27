@@ -4,8 +4,8 @@
   "description": "Aplicativo de treinos e acompanhamento individual com a professora Sara",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0c0f1d",
-  "theme_color": "#0c0f1d",
+  "background_color": "#09090b",
+  "theme_color": "#0c0c0e",
   "orientation": "portrait-primary",
   "icons": [
     {

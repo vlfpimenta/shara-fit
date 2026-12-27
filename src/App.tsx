@@ -26,7 +26,28 @@ export const App: React.FC = () => {
   const [estaOnline, setEstaOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
+  const [tema, setTema] = useState<'escuro' | 'claro'>(() => {
+    try {
+      return localStorage.getItem('shara_ef_tema_v1') === 'claro' ? 'claro' : 'escuro';
+    } catch {
+      return 'escuro';
+    }
+  });
   const [toquesLogo, setToquesLogo] = useState<number>(0);
+
+  // Sincronizar data-theme e cor da barra do sistema (padrão PsicoFlow)
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', tema);
+    try {
+      localStorage.setItem('shara_ef_tema_v1', tema);
+    } catch {}
+    const metaTema = document.querySelector('meta[name="theme-color"]');
+    if (metaTema) {
+      metaTema.setAttribute('content', tema === 'claro' ? '#ffffff' : '#0c0c0e');
+    }
+  }, [tema]);
+
+  const alternarTema = () => setTema((prev) => (prev === 'escuro' ? 'claro' : 'escuro'));
   const temporizadorToquesRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Inicializar estado a partir do armazenamento local e sincronizar com a VPS
@@ -312,6 +333,8 @@ export const App: React.FC = () => {
         aoSincronizar={executarSincronizacao}
         sincronizando={sincronizandoAlunos}
         statusSalvamento={statusSalvamento}
+        tema={tema}
+        aoAlternarTema={alternarTema}
       />
 
       {/* Tela Bloqueante Offline (Operação 100% Online / VPS) */}

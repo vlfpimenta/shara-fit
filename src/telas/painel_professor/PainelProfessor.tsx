@@ -184,7 +184,7 @@ export const PainelProfessor: React.FC<PropriedadesPainelProfessor> = ({ aoAtiva
             <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Professora Sara</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.2rem', flexWrap: 'wrap' }}>
-            <h1 style={{ fontSize: '1.25rem', color: '#ffffff', fontWeight: 800 }}>Painel de Gestão dos Alunos</h1>
+            <h1 style={{ fontSize: '1.2rem', color: 'var(--texto-principal)', fontWeight: 700 }}>Painel de Gestão dos Alunos</h1>
             <BotaoInstalarApp
               variante="secundario"
               texto="📱 Instalar App"
@@ -196,32 +196,32 @@ export const PainelProfessor: React.FC<PropriedadesPainelProfessor> = ({ aoAtiva
         {/* Resumo Rápido */}
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <div className="cartao" style={{ padding: '0.45rem 0.75rem', textAlign: 'center' }}>
-            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#ff2e7e' }}>{alunos.length}</div>
-            <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Total de Alunos</div>
+            <div className="fonte-mono" style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--primaria)' }}>{alunos.length}</div>
+            <div style={{ fontSize: '0.68rem', color: 'var(--texto-mutado)' }}>Total de Alunos</div>
           </div>
           <div className="cartao" style={{ padding: '0.45rem 0.75rem', textAlign: 'center' }}>
-            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#10b981' }}>
+            <div className="fonte-mono" style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--sucesso)' }}>
               {alunos.filter((a) => a.status === 'ativo').length}
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Treinos Ativos</div>
+            <div style={{ fontSize: '0.68rem', color: 'var(--texto-mutado)' }}>Treinos Ativos</div>
           </div>
           <div className="cartao" style={{ padding: '0.45rem 0.75rem', textAlign: 'center' }}>
-            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#f59e0b' }}>
+            <div className="fonte-mono" style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--aviso)' }}>
               {alunos.filter((a) => a.status === 'aguardando_ficha').length}
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Aguardando Ficha</div>
+            <div style={{ fontSize: '0.68rem', color: 'var(--texto-mutado)' }}>Aguardando Ficha</div>
           </div>
           <div className="cartao" style={{ padding: '0.45rem 0.75rem', textAlign: 'center' }}>
-            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#ef4444' }}>
+            <div className="fonte-mono" style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--perigo)' }}>
               {alunos.filter((a) => a.status === 'inativo').length}
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Acesso Desativado</div>
+            <div style={{ fontSize: '0.68rem', color: 'var(--texto-mutado)' }}>Acesso Desativado</div>
           </div>
         </div>
       </div>
 
       {/* Navegação por Abas (Alunos / Financeiro) */}
-      <div style={{ display: 'flex', gap: '0.5rem', borderBottom: '1px solid #1c2344', paddingBottom: '0.5rem' }}>
+      <div style={{ display: 'flex', gap: '0.5rem', borderBottom: '1px solid var(--borda)', paddingBottom: '0.55rem' }}>
         <button
           type="button"
           onClick={() => setAbaAtiva('alunos')}
@@ -257,16 +257,16 @@ export const PainelProfessor: React.FC<PropriedadesPainelProfessor> = ({ aoAtiva
 
       {/* Tabela / Lista de Alunos Responsiva */}
       <div className="cartao" style={{ padding: '0', overflow: 'hidden' }}>
-        <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #28325c', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 style={{ fontSize: '1rem', color: '#ffffff', fontWeight: 700 }}>Lista de Alunos ({alunosFiltrados.length})</h3>
-          <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Gestão completa de acessos e fichas</span>
+        <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid var(--borda)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h3 style={{ fontSize: '0.95rem', color: 'var(--texto-principal)', fontWeight: 700 }}>Lista de Alunos ({alunosFiltrados.length})</h3>
+          <span style={{ fontSize: '0.75rem', color: 'var(--texto-mutado)' }}>Gestão completa de acessos e fichas</span>
         </div>
 
         {/* Tabela Desktop */}
         <div className="tabela-desktop-alunos">
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.82rem' }}>
             <thead>
-              <tr style={{ background: '#0e1224', color: '#64748b', borderBottom: '1px solid #28325c' }}>
+              <tr style={{ background: 'var(--fundo-secundario)', color: 'var(--texto-mutado)', borderBottom: '1px solid var(--borda)' }}>
                 <th style={{ padding: '0.65rem 0.85rem' }}>Aluno</th>
                 <th style={{ padding: '0.65rem 0.85rem' }}>Objetivo & Contato</th>
                 <th style={{ padding: '0.65rem 0.85rem' }}>Ações Rápidas</th>
@@ -287,29 +287,29 @@ export const PainelProfessor: React.FC<PropriedadesPainelProfessor> = ({ aoAtiva
                     <tr
                       key={aluno.id}
                       style={{
-                        borderBottom: '1px solid #1c2344',
-                        background: estaBloqueado ? 'rgba(239, 68, 68, 0.04)' : 'transparent',
-                        opacity: estaBloqueado ? 0.78 : 1,
+                        borderBottom: '1px solid var(--borda)',
+                        background: estaBloqueado ? 'var(--perigo-bg)' : 'transparent',
+                        opacity: estaBloqueado ? 0.8 : 1,
                         transition: 'background 0.2s ease'
                       }}
                     >
                       <td style={{ padding: '0.65rem 0.85rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                           {renderizarIndicadorStatus(aluno.status)}
-                          <span style={{ fontWeight: 700, color: estaBloqueado ? '#fca5a5' : '#ffffff', fontSize: '0.92rem' }}>{aluno.nome}</span>
+                          <span style={{ fontWeight: 600, color: estaBloqueado ? 'var(--perigo)' : 'var(--texto-principal)', fontSize: '0.9rem' }}>{aluno.nome}</span>
                         </div>
-                      <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.15rem' }}>{aluno.email}</div>
-                      <div style={{ fontSize: '0.7rem', color: '#64748b' }}>Cadastrado em {aluno.dataCadastro}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--texto-mutado)', marginTop: '0.15rem' }}>{aluno.email}</div>
+                      <div style={{ fontSize: '0.7rem', color: 'var(--texto-claro)' }}>Cadastrado em {aluno.dataCadastro}</div>
                     </td>
 
                     <td style={{ padding: '0.65rem 0.85rem' }}>
                       <span className="tag-objetivo" style={{ marginBottom: '0.25rem' }}>
                         {aluno.anamnese.objetivoPrincipal}
                       </span>
-                      <div className="fonte-mono" style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>
+                      <div className="fonte-mono" style={{ fontSize: '0.76rem', color: 'var(--texto-principal)' }}>
                         {aluno.anamnese.contato}
                       </div>
-                      <div className="fonte-mono" style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                      <div className="fonte-mono" style={{ fontSize: '0.72rem', color: 'var(--texto-mutado)' }}>
                         {aluno.anamnese.peso}kg • {aluno.anamnese.altura}cm
                       </div>
                     </td>

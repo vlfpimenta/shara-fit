@@ -20,7 +20,7 @@ PWA para a professora **Sara** e seus alunos (inspirado no mFit).
 >
 > - **Fonte única**: PostgreSQL na VPS é a ÚNICA fonte de dados.
 > - **localStorage proibido** para dados operacionais (alunos, treinos, fichas, anamneses, senhas, mocks).
-> - **localStorage permitido** apenas para: `shara_ef_jwt_token_v1`, `shara_ef_sessao_v1`, `shara_ef_url_api_v1`.
+> - **localStorage permitido** apenas para: `shara_ef_jwt_token_v1`, `shara_ef_sessao_v1`, `shara_ef_url_api_v1`, `shara_ef_tema_v1` (preferência visual de tema claro/escuro).
 > - **Limpeza ativa** de chaves legadas na inicialização.
 
 ## 2. Estrutura de Arquivos

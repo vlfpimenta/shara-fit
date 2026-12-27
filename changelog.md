@@ -2,6 +2,15 @@
 
 Todas as alterações notáveis do projeto são documentadas neste arquivo.
 
+## [1.4.0] - 2026-12-26
+
+### Alterado
+- **Redesenho completo da interface seguindo os parâmetros exatos do PsicoFlow:**
+  - Paleta **Zinc Dark** (`#09090b`, `#121215`, `#18181b`, `#27272a`) e **Slate Light** (`#f8fafc`, `#ffffff`, `#f1f5f9`, `#e2e8f0`) com destaque **Indigo → Violeta** (`#4f46e5` → `#7c3aed`), removendo halos neon e gradientes azuis antigos.
+  - **Tema Claro e Escuro dinâmico** via `data-theme` com alternância no menu da professora, sincronização automática do `<meta name="theme-color">` (`#0c0c0e` / `#ffffff`) e persistência apenas da preferência visual (`shara_ef_tema_v1`).
+  - **Relógio isolado no cabeçalho** (`RelogioCabecalho.tsx`) em `JetBrains Mono` (sem causar re-renderização global).
+  - Cartões planos com bordas precisas (`10px`), botões limpos (`8px`), inputs com foco `--borda-foco` e uso consistente de variáveis CSS em `Cabecalho.tsx`, `PainelProfessor.tsx` e `AbaFinanceiro.tsx`.
+
 ## [1.3.0] - 2026-12-26
 
 ### Corrigido

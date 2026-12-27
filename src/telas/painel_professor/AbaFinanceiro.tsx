@@ -234,7 +234,7 @@ export const AbaFinanceiro: React.FC<PropriedadesAbaFinanceiro> = ({ alunos }) =
           >
             ◀
           </button>
-          <span style={{ fontWeight: 700, fontSize: '0.9rem', color: '#ffffff', minWidth: '132px', textAlign: 'center' }}>
+          <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--texto-principal)', minWidth: '132px', textAlign: 'center' }}>
             {rotuloPeriodo}
           </span>
           <button
@@ -337,11 +337,11 @@ export const AbaFinanceiro: React.FC<PropriedadesAbaFinanceiro> = ({ alunos }) =
             style={{
               padding: '0.35rem 0.75rem',
               borderRadius: '9999px',
-              border: filtroTipo === chave ? '1px solid #ff2e7e' : '1px solid #28325c',
-              background: filtroTipo === chave ? 'rgba(255, 46, 126, 0.2)' : '#141930',
-              color: filtroTipo === chave ? '#ffffff' : '#94a3b8',
+              border: filtroTipo === chave ? '1px solid var(--primaria)' : '1px solid var(--borda)',
+              background: filtroTipo === chave ? 'var(--primaria)' : 'var(--fundo-cartao)',
+              color: filtroTipo === chave ? '#ffffff' : 'var(--texto-mutado)',
               fontSize: '0.76rem',
-              fontWeight: 700,
+              fontWeight: 600,
               cursor: 'pointer'
             }}
           >
@@ -375,9 +375,9 @@ export const AbaFinanceiro: React.FC<PropriedadesAbaFinanceiro> = ({ alunos }) =
               <div
                 key={tr.id}
                 style={{
-                  background: '#0e1224',
-                  border: '1px solid #1c2344',
-                  borderRadius: '10px',
+                  background: 'var(--fundo-secundario)',
+                  border: '1px solid var(--borda)',
+                  borderRadius: '8px',
                   padding: '0.75rem 0.85rem',
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -388,7 +388,7 @@ export const AbaFinanceiro: React.FC<PropriedadesAbaFinanceiro> = ({ alunos }) =
               >
                 <div style={{ flex: 1, minWidth: '180px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                    <span style={{ fontWeight: 700, color: '#ffffff', fontSize: '0.9rem' }}>{tr.descricao}</span>
+                    <span style={{ fontWeight: 600, color: 'var(--texto-principal)', fontSize: '0.9rem' }}>{tr.descricao}</span>
                     <span
                       className={`badge ${tr.status === 'Pendente' ? 'badge-aviso' : 'badge-sucesso'}`}
                       style={{ fontSize: '0.64rem' }}
@@ -396,7 +396,7 @@ export const AbaFinanceiro: React.FC<PropriedadesAbaFinanceiro> = ({ alunos }) =
                       {tr.status}
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.74rem', color: '#94a3b8', marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--texto-mutado)', marginTop: '0.2rem' }}>
                     <span className="fonte-mono">{tr.data}</span> • {tr.metodo}
                     {tr.alunoNome ? ` • ${tr.alunoNome}` : ''}
                   </div>
